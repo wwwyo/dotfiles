@@ -1,0 +1,13 @@
+{
+  "_comment": "カーリル（calil.jp）の公式 remote MCP（beta）。Authorization: Bearer で API key を受ける。key は mise の CALIL_API_KEY（age）にあり、作成・差し替えは apply.py --apply --rotate-credentials calil のときだけ送る",
+  "id": "calil",
+  "name": "calil",
+  "description": null,
+  "hostname": "https://mcp-beta.calil.jp/mcp",
+  "auth_type": "bearer",
+  "secure_web_gateway": false,
+  "is_shared_oauth_callback_enabled": false,
+  "tool_overrides": {},
+  "prompt_overrides": {},
+  "credential_env": "CALIL_API_KEY"
+}
