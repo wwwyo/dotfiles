@@ -1,5 +1,5 @@
 {
-  "_comment": "カーリル（calil.jp）の公式 remote MCP（beta）。Authorization: Bearer で API key を受ける。key は mise の CALIL_API_KEY（age）にあり、作成・差し替えは apply.py --apply --rotate-credentials calil のときだけ送る",
+  "_comment": "カーリル（calil.jp）の公式 remote MCP（beta）。Authorization: Bearer で API key を受ける。key は mise の CALIL_API_KEY（age）にある。server と Access app の作成は手動（apply.py は作らない。手順は dev-env の mcp-portal）。key を送るのは、既存 server の差し替えの apply.py --apply --rotate-credentials calil と、作り直しの apply.py --apply --recreate calil のときだけ",
   "id": "calil",
   "name": "calil",
   "description": null,
