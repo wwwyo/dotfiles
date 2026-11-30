@@ -21,8 +21,8 @@
       "prompt_overrides": {}
     },
     {
-      "server_id": "paper",
-      "on_behalf": true,
+      "server_id": "personal",
+      "on_behalf": false,
       "default_disabled": false,
       "tool_overrides": {},
       "prompt_overrides": {}

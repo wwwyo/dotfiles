@@ -2,7 +2,7 @@
 
 開発環境の設定ファイルを管理するリポジトリ。
 
-各 tool の非自明な仕様・制約・設定値の理由（Orca・Claude Code・pi・agent hooks・Langfuse telemetry・macOS アプリの code 管理など）は wwwyo/skills の [dev-env skill](https://github.com/wwwyo/skills/blob/main/.agents/skills/dev-env/SKILL.md) を参照 — AGENTS.md には repo の機構と管理ファイルの記述を置き、agent tool 自体の仕様は skill 側へ持たせる。
+各 tool の非自明な仕様・制約・設定値の理由（Orca・Claude Code・pi・agent hooks・Langfuse telemetry・macOS アプリの code 管理など）は [dev-env skill](.agents/skills/dev-env/SKILL.md) を参照 — AGENTS.md には repo の機構と管理ファイルの記述を置き、agent tool 自体の仕様は skill 側へ持たせる。
 
 ## セットアップ
 
@@ -25,7 +25,7 @@ chezmoi diff                                           # apply 前に差分確�
 - `home/dot_foo` → `~/.foo`。`mode = "symlink"` で普通のファイルは source への symlink になる（repo 編集が即反映＝旧 link.sh と同じ）
 - **symlink 化できないもの**（template・executable・encrypted）は実ファイルとして置かれる
 - **dir 単位リンク**: runtime が新規ファイルを書き込む・repo 内相対 symlink を含む・executable を含む dir は `home/run_after_20-link-repodirs.sh.tmpl` が repo dir へ symlink を張る。一覧は同 script、理由は `home/.chezmoiignore` 冒頭。dir link 対象の source は `.chezmoiignore` で chezmoi 管理から除外する
-  - **dir link script は repo dir ↔ `~` の link だけを張る**（例外は Devin 用の `~/.config/devin/skills` → wwwyo/skills の `.agents/skills` だけ。理由は Skills 管理の節）。repo 内の共有は `.codex/hooks/…` →
+  - **dir link script は repo dir ↔ `~` の link だけを張る**（例外は Devin 用の `~/.config/devin/skills` に張る wwwyo/skills の skill ごとの link だけ。理由は Skills 管理の節）。repo 内の共有は `.codex/hooks/…` →
   `../../.agents/hooks/…` のような相対 symlink を git に乗せる。link 対象の source が他 entry の
   target 配下を指しているのはこのパターン違反のサイン
   - **dir link で配る file の変更は merge/pull した時点で即座に本番へ届く**（`~` 側は repo dir を
@@ -43,19 +43,21 @@ dotfiles 自身の session から skill 本体・hook・`AGENTS.md` のような
 
 ## 開発フロー
 
-要件をまとめる [prd](https://github.com/wwwyo/skills/blob/main/.agents/skills/prd/SKILL.md) → 実装・self review・検証を行う [implement](https://github.com/wwwyo/skills/blob/main/.agents/skills/implement/SKILL.md) → 公開・レビュー・CIを扱う [pr](https://github.com/wwwyo/skills/blob/main/.agents/skills/pr/SKILL.md) → 定期merge laneの [pr-auto-merge](https://github.com/wwwyo/skills/blob/main/.agents/skills/pr-auto-merge/SKILL.md) の順で進める。期待動作が明確な実装タスクはimplementから始められる。テストの選択とunit testを最小限にする方針はimplementを参照する。
+要件をまとめる [prd](https://github.com/wwwyo/skills/blob/main/plugins/core/skills/prd/SKILL.md) → 設計・実装・検証・PR の公開と監視を playbook で進める [mode](https://github.com/wwwyo/skills/blob/main/plugins/core/skills/mode/SKILL.md) → 定期merge laneの [pr-auto-merge](https://github.com/wwwyo/skills/blob/main/plugins/local/skills/pr-auto-merge/SKILL.md) の順で進める。期待動作が明確な実装タスクはmodeから始められる。テストの選び方はmodeのFeature playbookを参照する。
 
 ## Skills 管理
 
-共有 skill の正本は [wwwyo/skills](https://github.com/wwwyo/skills)（canonical checkout は `~/src/github.com/wwwyo/skills`）。skill の追加・編集・skillctrl 運用・plugin の layout はその repo の `AGENTS.md` に従い、この repo には skill 本体を置かない。dotfiles が持つのは各 tool への登録だけ。
+共有 skill の正本は [wwwyo/skills](https://github.com/wwwyo/skills)（canonical checkout は `~/src/github.com/wwwyo/skills`）。skill の追加・編集・skillctrl 運用・plugin の layout はその repo の `AGENTS.md` に従い、この repo に置く skill は下の Orca の skill と langfuse・dev-env だけで、ほかは各 tool への登録だけを持つ。
 
-- Claude Code: core・design・motion-graphics は claude.ai のアカウントに入れたもの（`core@synced`・`design@synced`・`motion-graphics@synced`）を使い、local は `extraKnownMarketplaces.wwwyo`（directory source）の `local@wwwyo` で入れる。`enabledPlugins` で `core@synced`・`design@synced`・`motion-graphics@synced` を有効、directory 側の `core@wwwyo`・`design@wwwyo`・`motion-graphics@wwwyo` を無効にして重複させない。local をアカウントに入れると cloud にも届くので、local だけは手元で入れる。core の編集は wwwyo/skills の main への merge と claude.ai の同期を経てから届く。merge 前の版を試すときは `claude --settings '{"enabledPlugins":{"core@wwwyo":true,"core@synced":false}}'` で起動し、その session だけ checkout の core に切り替える（`--plugin-dir` は marketplace の root を plugin として読まない）
-- Codex: `home/.chezmoitemplates/codex-base.toml.tmpl` の `[marketplaces.wwwyo]` と `[plugins."core@wwwyo"]` 等。宣言だけでは cache に入らないため `home/run_after_30-codex-skill-plugins.sh` が apply 毎に `codex plugin add` する。Codex には motion-graphics plugin が無く、three.js の skill は design に同梱される
+- Claude Code: core・design は claude.ai のアカウントに入れたもの（`core@synced`・`design@synced`）を使い、local は `extraKnownMarketplaces.wwwyo`（directory source）の `local@wwwyo` で入れる。`enabledPlugins` で `core@synced`・`design@synced` を有効、directory 側の `core@wwwyo`・`design@wwwyo` を無効にして重複させない。local をアカウントに入れると cloud にも届くので、local だけは手元で入れる。core の編集は wwwyo/skills の main への merge と claude.ai の同期を経てから届く。merge 前の版を試すときは `claude --settings '{"enabledPlugins":{"core@wwwyo":true,"core@synced":false}}'` で起動し、その session だけ checkout の core に切り替える（`--plugin-dir` は marketplace の root を plugin として読まない）。plugin を廃止したら、claude.ai の Customize > Plugins から外すまで `enabledPlugins` に `<name>@synced: false` を残す（行を消すと既定の有効に戻り、アカウントに残った copy が読まれる）。外したら行を消す
+- Codex: `home/.chezmoitemplates/codex-base.toml.tmpl` の `[marketplaces.wwwyo]` と `[plugins."core@wwwyo"]` 等。宣言だけでは cache に入らないため `home/run_after_30-codex-skill-plugins.sh` が apply 毎に `codex plugin add` する。three.js の skill は design plugin に入っている
 - pi: `home/.chezmoitemplates/pi-settings-base.json` の `packages` にローカルパス
-- Devin: plugin を読まないため、dir link script が `~/.config/devin/skills` を wwwyo/skills の `.agents/skills` へ link する（repo 外を指す唯一の dir link。`~/.agents/skills` に置くと Codex・pi の native discovery と plugin が重複する）
-- Orca が配る skill（`orca-cli`・`orchestration`・`orca-computer-use`）だけは wwwyo/skills に置かず、この repo の `.agents/skills/` で git 追跡する。`~/.agents` はこの `.agents` への link なので、Orca 本体の更新で Orca が書き換えた内容は repo の差分として現れ、それを commit する。Claude 向けには `.claude/skills/<name>` → `../../.agents/skills/<name>` の相対 symlink を git に載せ、`~/.claude/skills` を dir link で配る（`tests/agents-skills-symlinks.test.sh` が対応を検査する）。Orca は手を入れていない copy だけを更新するので、中身は Orca 純正のまま保ち、手元の方針は global instructions か dev-env の reference に置く
-- scheduled task・hook から skill の tools を呼ぶときは canonical checkout（`~/src/github.com/wwwyo/skills/.agents/skills/...`）を指す。`~/.agents/skills` には Orca の skill しか無い（Codex・pi はそこを直接読む）
-- tool ごとの読み込み方・編集の反映は [dev-env の skill-plugins](https://github.com/wwwyo/skills/blob/main/.agents/skills/dev-env/references/skill-plugins.md) を参照する
+- Devin: plugin を読まず skill の dir も 1 つしか読まないため、dir link script が `~/.config/devin/skills` を実 dir にし、wwwyo/skills の `plugins/*/skills/<name>` を skill ごとに link する（repo 外を指す唯一の link。消えた skill の link は apply のたびに外す。新しい skill は次の apply で載る。`~/.agents/skills` に置くと Codex・pi の native discovery と plugin が重複する）
+- Orca が配る skill（`orca-cli`・`orchestration`・`orca-computer-use`）は wwwyo/skills に置かず、この repo の `.agents/skills/` で git 追跡する。`~/.agents` はこの `.agents` への link なので、Orca 本体の更新で Orca が書き換えた内容は repo の差分として現れ、それを commit する。Claude 向けには `.claude/skills/<name>` → `../../.agents/skills/<name>` の相対 symlink を git に載せ、`~/.claude/skills` を dir link で配る（`tests/agents-skills-symlinks.test.sh` が対応を検査する）。Orca は手を入れていない copy だけを更新するので、中身は Orca 純正のまま保ち、手元の方針は global instructions か dev-env の reference に置く
+- `dev-env`（この repo が管理する tool の非自明な制約。手書き）もこの repo の `.agents/skills/` に置く（ユーザー判断）。AGENTS.md には repo の機構を、tool の仕様は dev-env に置く
+- `langfuse`（Langfuse の API・計測の upstream skill）も、Langfuse telemetry と同じくこの repo の `.agents/skills/` で追跡する（ユーザー判断）。upstream の取り込みは skillctrl で、登録は root の `skills-lock.json`、受理 hash と intent は `.agents/skillctrl/`。wwwyo/skills の週次 skillctrl-update は対象外なので、更新はこの repo で `skillctrl update langfuse` を手で回す
+- scheduled task・hook から skill の tools を呼ぶときは canonical checkout（`~/src/github.com/wwwyo/skills/plugins/<plugin>/skills/...`）を指す。`~/.agents/skills` には Orca の skill と langfuse・dev-env しか無い（Codex・pi はそこを直接読む）
+- tool ごとの読み込み方・編集の反映は [dev-env の skill-plugins](.agents/skills/dev-env/references/skill-plugins.md) を参照する
 
 ## ユーザー名に依存しない
 
@@ -65,7 +67,7 @@ dotfiles 自身の session から skill 本体・hook・`AGENTS.md` のような
 - **home dir 参照が必要な .tmpl は `{{ .chezmoi.homeDir }}` を使う**（例: agent hook の配置先）。`{{ .chezmoi.username }}`・`{{ .chezmoi.hostname }}` も使える。hook command など shell snippet 内の path は `"$HOME"` で書けば展開されるので template 化不要
 - **Codex の共通設定**は [`home/.chezmoitemplates/codex-base.toml.tmpl`](home/.chezmoitemplates/codex-base.toml.tmpl) が正本。[`home/dot_codex/private_config.toml.tmpl`](home/dot_codex/private_config.toml.tmpl) が既存の `~/.codex/config.toml` に共通設定だけを上書きし、実ファイルとして配置する。repo にない key は保持し、書き込み先の追加許可も消さない。base から key を削除しても既存の local 値は消えないため、不要になった local 値は `~` 側で削除する。`projects`（trust）・`hooks.state`・ローカル marketplace・モデル案内履歴・PC ごとの editor 設定・browser client の承認 hash は `~` 側だけで管理し、repo に snapshot を取り込まない。共通設定に含めた key を変える場合は base を編集する。逆に、base に載せた key は `mergeOverwrite` で apply 毎に local 値を base 値へ巻き戻すため、local で増殖・変化する値（dictation 辞書・`open-in-target-preferences.perPath` など）は base に入れない。
   - `projectlessWorkspaceRoot` はローカル設定。未設定時は Codex 標準の `~/Documents/Codex` を使う。
-- **Pi sandbox は使っていない**。2026-10-27 に `pi-sandbox` package と chezmoi 側の template（`pi-sandbox-base.json`・`private_sandbox.json.tmpl`）・`~/.pi/agent/sandbox.json` を削除した。依存の `@carderne/sandbox-runtime` が Anthropic `srt` の個人フォークで zod advisory を抱え、恒久無効運用だったため。再導入の前提（config 無しだと `enabled: true`、`--no-sandbox` は extension 提供）は [dev-env](https://github.com/wwwyo/skills/blob/main/.agents/skills/dev-env/references/pi.md) を見る。知識としては残すが、明示指示がない限り復活させない。
+- **Pi sandbox は使っていない**。2026-10-27 に `pi-sandbox` package と chezmoi 側の template（`pi-sandbox-base.json`・`private_sandbox.json.tmpl`）・`~/.pi/agent/sandbox.json` を削除した。依存の `@carderne/sandbox-runtime` が Anthropic `srt` の個人フォークで zod advisory を抱え、恒久無効運用だったため。再導入の前提（config 無しだと `enabled: true`、`--no-sandbox` は extension 提供）は [dev-env](.agents/skills/dev-env/references/pi.md) を見る。知識としては残すが、明示指示がない限り復活させない。
 - **Pi の settings.json** も同じ方式 — [`home/dot_pi/agent/private_settings.json.tmpl`](home/dot_pi/agent/private_settings.json.tmpl) が既存の `~/.pi/agent/settings.json` と [`home/.chezmoitemplates/pi-settings-base.json`](home/.chezmoitemplates/pi-settings-base.json) を合成する。pi が TUI から書き戻す key（既定 provider/model・theme・changelog 既読）は local を残し、symlink 配備だった頃の repo 汚染を防ぐ。
 
 ## gitignore されたファイルを grep 対象に戻す（`home/dot_ignore` → `~/.ignore`）
@@ -113,19 +115,19 @@ MCP portal・server・Access app・Composio の tool router session の設定は
 
 ## Composio の session 設定（`mcp/composio/`）
 
-MCP portal に載せる Composio tool router session の toolkit・許可 tool は `mcp/composio/sessions/<name>.json` が正本（`marketing` = mcp-marketing の server `composio`）。Composio 側の設定は API でしか見えないので、JSON を編集して `mise exec -- python3 mcp/composio/apply.py <name> --apply` で反映する。`--apply` 無しは差分の表示だけ（drift 確認）。新しい toolkit は、先に auth config と接続を作ってから JSON に足す。auth config の作成と接続リンクの発行も、ダッシュボードではなく手元で mise の `COMPOSIO_API_KEY` を使って API で行う（cloud session からは Remote Control で Mac に入って実行する）。人の手作業は、相手サービスでの key 発行・OAuth 同意と、発行したリンクを開くことだけ。portal 側の構成・方針は [dev-env の mcp-portal](https://github.com/wwwyo/skills/blob/main/.agents/skills/dev-env/references/mcp-portal.md)。
+MCP portal に載せる Composio tool router session の toolkit・許可 tool は `mcp/composio/sessions/<name>.json` が正本（`marketing` = mcp-marketing の server `composio`）。Composio 側の設定は API でしか見えないので、JSON を編集して `mise exec -- python3 mcp/composio/apply.py <name> --apply` で反映する。`--apply` 無しは差分の表示だけ（drift 確認）。新しい toolkit は、先に auth config と接続を作ってから JSON に足す。auth config の作成と接続リンクの発行も、ダッシュボードではなく手元で mise の `COMPOSIO_API_KEY` を使って API で行う（cloud session からは Remote Control で Mac に入って実行する）。人の手作業は、相手サービスでの key 発行・OAuth 同意と、発行したリンクを開くことだけ。portal 側の構成・方針は [dev-env の mcp-portal](.agents/skills/dev-env/references/mcp-portal.md)。
 
 ## Cloudflare MCP portal の設定（`mcp/cloudflare/`）
 
-MCP Server Portal（`wwwyo` = `mcp.wwwyo.dev`、`marketing` = `mcp-marketing.wwwyo.dev`）と、そこに載せる MCP server、それらの Access app・Access app が使う reusable policy の正本は `mcp/cloudflare/` の JSON（`portals/<id>.json`・`servers/<id>.json`・`access/apps/<server ID か portal-<hostname 先頭>>.json`・`access/policies/<name>.json`）。`python3 mcp/cloudflare/apply.py` が `cf`（sandbox 外）で現状を取り、宣言との差分を表示する（差分ありで exit 1）。`--apply` で差分のある resource を更新し、再取得して一致を確認する。Cloudflare 側をダッシュボードで変えたら `--import` で宣言へ取り込み、diff を読んでから commit する。
+MCP Server Portal（`wwwyo` = `mcp.wwwyo.dev`、`marketing` = `mcp-marketing.wwwyo.dev`、`media` = `mcp-media.wwwyo.dev`）と、そこに載せる MCP server、それらの Access app・Access app が使う reusable policy の正本は `mcp/cloudflare/` の JSON（`portals/<id>.json`・`servers/<id>.json`・`access/apps/<server ID か portal-<hostname 先頭>>.json`・`access/policies/<name>.json`）。portal の分け方: `wwwyo` と `marketing` は Code Mode `default_on`。`media` は Code Mode `off` で、画像など text 以外を返す tool の server（いまは `camera`）を置く（Code Mode の execute を通すと image content が base64 の文字列になり、出力上限で切れる）。text だけを返す server は `wwwyo` に置く。`python3 mcp/cloudflare/apply.py` が `cf`（sandbox 外）で現状を取り、宣言との差分を表示する（差分ありで exit 1）。`--apply` で差分のある resource を更新し、再取得して一致を確認する。Cloudflare 側をダッシュボードで変えたら `--import` で宣言へ取り込み、diff を読んでから commit する。
 
 - **portal の update は省いた項目を既定値に戻す**ので、apply は宣言の全項目（name・description・hostname・secure_web_gateway・code_mode・servers）を毎回送る
-- **credential は宣言に書かない。** server の update は `auth_credentials` を省くと既存を保持するので、apply は通常送らない。mise に key がある server だけ `credential_env` に環境変数名を書き、`mise exec -- python3 mcp/cloudflare/apply.py --apply --rotate-credentials <id>` のときだけ送る（Buffer は `BUFFER_API_KEY`）。mise に無い key（portal 用の Composio key）は Cloudflare にだけある
+- **credential は宣言に書かない。** server の update は `auth_credentials` を省くと既存を保持するので、apply は通常送らない。mise に key がある server だけ `credential_env` に環境変数名を書き、`mise exec -- python3 mcp/cloudflare/apply.py --apply --rotate-credentials <id>` のときだけ送る（Buffer は `BUFFER_API_KEY`）。この Mac の loopback で動く personal-mcp のカメラ（server `camera`）は、camera サーバーと共有する `CAMERA_MCP_TOKEN` を `home/dot_config/mise/config.camera-mcp.toml`（age）に置き、`MISE_ENV=camera-mcp mise exec -- …` のときだけ読む。Cloudflare Workers で動く personal-mcp の Worker（server `personal`）は、Worker の secret と共有する `MCP_BEARER_TOKEN` を personal-mcp の `worker/fnox.local.toml`（age、gitignore）に置く（public repo なので mise ではなく fnox。差し替えは personal-mcp の `docs/setup.md`）。mise に無い key（portal 用の Composio key）は Cloudflare にだけある
 - **apply で変えないもの（比較だけ）**: server の `hostname`・`auth_type`・manual OAuth の client 設定（update API に無い）、Access policy の条件（include/exclude/require。ダッシュボードか `cf zero-trust access …` で直す）、server・portal・Access app の新規作成と削除。宣言中の `<owner_email>`・`<account_id>` は `cf auth whoami` の値に置き換えて比較する（public repo にメールを書かない）
 - **hostname 等を直すときは作り直す**: `mise exec -- python3 mcp/cloudflare/apply.py --apply --recreate <id>` が、portal から一度外す → 削除 → `credential_env` の値で宣言どおりに作成 → portal に戻す、を行う。bearer の server だけが対象（OAuth は作成後に同意が要る）。巻き込みで Access app が消えていたら宣言から作り直し、新しい ID を宣言へ書き戻すので、その差分を commit する（2026-11-13 の buffercom では app は残った）。作り直した server は利用者ごとの portal 接続で認可し直しが要る
 - **OAuth upstream の「サーバーの認証」は自動化できない。** `auth_type: oauth` の server を作る・作り直すと、ダッシュボードの server 画面で「サーバーの認証」を押すまで同期しない（`cf`・API に相当操作が無い）
 - server の同期状態（`status`・`error`）は宣言の比較対象外で、apply.py は冒頭に表示するだけ
-- Tunnel・Gateway network policy・DNS はまだ宣言に入れていない。構成と追加手順は [dev-env の mcp-portal](https://github.com/wwwyo/skills/blob/main/.agents/skills/dev-env/references/mcp-portal.md)
+- Tunnel・Gateway network policy・DNS はまだ宣言に入れていない。いま loopback で載せているのは `camera`（127.0.0.1:47822）だけで、Gateway の L4 policy `Loopback via tunnel: only camera MCP port` が 127.0.0.1 宛てを 47822 以外 block している。port を変える・loopback の server を足すときはこの policy の許可 port も直す。構成と追加手順は [dev-env の mcp-portal](.agents/skills/dev-env/references/mcp-portal.md)
 
 ## Pullfrog の個別設定
 
@@ -150,5 +152,4 @@ Core actions:
 - **score**: trace/session に付ける評価値（数値・真偽・カテゴリ + comment）。機械可読の基準値の置き場 — 分類の解釈は score value に埋め込まず、記録は session comment に書く
 - **evaluator**: trace/session を読んで記録・score を付ける判定器。judge LLM を使うかルールベースかは問わない
 - **evaluated_until**: session-eval が Langfuse Session に付ける NUMERIC score。観測済み最新 obs の `endTime or startTime` の epoch 秒で「ここまでの観測を評価済み」の watermark と評価完了 marker を兼ねる（evaluator が最後に書く）。壁時計の取得時刻ではなく coverage で書く — fetch 後に ingest された turn も endTime が新しければ再評価対象になる
-- **session-consolidate**: 評価済み session の comment 記録にある `学習候補` を repo/wiki 単位でまとめて還元し、repo ごとに draft PR を出す batch（ADR 0003、`.agents/scheduled-tasks/session-consolidate/`）。session-eval とは別 task — evaluator は repo を書かない。採否は consolidator が記録を読んで判断する
-- **consolidated**: session-consolidate が Langfuse Session に付ける NUMERIC score（処理済み marker）。値は束ねた時点の `evaluated_until` — 再評価で `evaluated_until` が進んだ session は `consolidated < evaluated_until` で再対象になる
+- **session-consolidate**: 評価済み session の `学習候補` を repo ごとに束ねて correct skill を走らせていた automation（ADR 0003・0004）。2026-11-28 に wwwyo/skills の skill を plugin ごとの dir へ移したとき、ユーザー判断で削除した。Langfuse に残る `consolidated` score はその処理済み marker

@@ -10,7 +10,7 @@ automation = tomllib.loads(Path('.agents/scheduled-tasks/pr-auto-merge/automatio
 prompt = automation['prompt']
 assert 'merge_ready: true' in prompt
 assert 'ok でも merge action は追加せず' not in prompt
-skill = '~/src/github.com/wwwyo/skills/.agents/skills/pr-auto-merge/'
+skill = '~/src/github.com/wwwyo/skills/plugins/local/skills/pr-auto-merge/'
 assert skill in prompt and skill in automation['precheck']
 assert '~/.agents/skills' not in prompt + automation['precheck']
 PYTHON
