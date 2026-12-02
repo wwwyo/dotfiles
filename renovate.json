@@ -32,6 +32,12 @@
       "matchManagers": ["mise"],
       "matchDepNames": ["aqua:openai/codex"],
       "extractVersion": "^rust-v(?<version>.+)$"
+    },
+    {
+      "description": "gh-actions-lock の release tag は vX.Y.Z 形式で、そのまま書くと pin が v0.5.1 になり test.yml の actions-lock job（exact semver 必須）が落ちるため、tag から v を落として書かせる",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["github:github/gh-actions-lock"],
+      "extractVersion": "^v(?<version>.+)$"
     }
   ]
 }
