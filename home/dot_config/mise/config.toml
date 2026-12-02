@@ -20,7 +20,7 @@ min_version = { soft = "2026.11.10" }
 "aqua:sharkdp/fd" = "10.5.2"
 go = "1.27.3"
 node = "26.13.0"
-"aqua:anthropics/claude-code" = "2.1.319"
+"aqua:anthropics/claude-code" = "2.1.332"
 "npm:@google/gemini-cli" = "0.67.0"
 "npm:@playwright/test" = "1.65.0"
 "npm:e2e" = "0.23.0"
