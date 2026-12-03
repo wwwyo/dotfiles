@@ -30,13 +30,13 @@ age 復号鍵は password manager（Bitwarden の secure note）に退避済み�
    chezmoi apply -v
    ```
 
-   `chezmoi apply` が `home/` 配下を `~/` へ配置し、`run_once` script で `brew bundle`・duti・`mise install` まで走る（brew は手順2で入れたので installer は skip される）。
+   `chezmoi apply` が `home/` 配下を `~/` へ配置し、`run_once` script で `brew bundle`・duti・mise の導入（公式の mise.run で `~/.local/bin/mise` へ）・`mise install` まで走る（brew は手順2で入れたので installer は skip される）。
 
    Homebrew 外のアプリは一律に自動導入しない。会社用アプリの混入を避けるため、必要なアプリだけを公式サイトまたは App Store から導入する。
 
    この時点ではまだ age 復号鍵が無いが、`[settings.age] strict = false` なので `mise install` は失敗せず、暗号化した環境変数が無いだけで進む（実機検証済み）。次の step で鍵を登録する。
 
-   Brewfile の `mas` 行は App Store へのサインインが前提。未サインインだと `brew bundle install` が非ゼロ終了し、`set -e` により run_once script がそこで止まる（mise install まで進まない）。先に App Store アプリでサインインしてから実行するか、失敗したらサインイン後に `chezmoi apply` を再実行する（`run_once` は成功した実行だけ記録されるので、失敗時は次の apply で最初からやり直される）。
+   Brewfile の `mas` 行は App Store へのサインインが前提。未サインインだと `brew bundle install` の該当行が失敗する。script は警告を出して mise の導入へ進むので、サインイン後に `brew bundle install --file=scripts/Brewfile` を実行し直す。
 
 3. password manager に退避した age 復号鍵を Keychain に登録する。次のコマンドは入力を表示せず、shell history に秘密値を残さない。鍵そのものをコマンド行へ書かない。
 

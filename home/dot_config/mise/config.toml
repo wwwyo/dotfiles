@@ -1,5 +1,5 @@
 # 2026.11.10 から npm backend（embedded aube）が provenance の無い vercel 58.5.1 以降を止めなくなった。
-# それより古い mise では vercel の install が止まるので、警告を出して brew upgrade mise を促す（hard にすると mise 全体が止まる）
+# それより古い mise では vercel の install が止まるので、警告を出して mise self-update を促す（hard にすると mise 全体が止まる）
 min_version = { soft = "2026.11.10" }
 
 [tools]
@@ -100,6 +100,11 @@ idiomatic_version_file_enable_tools = []
 pin = true
 experimental = true
 minimum_release_age = "7d"
+
+# mise 本体は mise.run（公式 release binary）で入れ、mise 自身で更新する。
+# 自動更新は 7 日ごとに確認し、minimum_release_age（7d）より新しい release は選ばない
+[settings.self_update]
+auto = true
 
 [settings.age]
 strict = false

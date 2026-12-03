@@ -129,10 +129,7 @@ def ensure_env():
                 os.environ["MISE_AGE_KEY"] = r.stdout.strip()
         except Exception:
             pass
-    candidates = [shutil.which("mise")]
-    if sys.platform == "darwin":
-        candidates.append("/opt/homebrew/bin/mise")
-    candidates.append(str(Path.home() / ".local" / "bin" / "mise"))
+    candidates = [shutil.which("mise"), str(Path.home() / ".local" / "bin" / "mise")]
     mise = next((c for c in candidates if c and os.path.exists(c)), None)
     if not mise:
         fail("langfuse credentials missing and mise not found")
