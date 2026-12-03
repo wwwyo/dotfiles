@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: 3日ごと、閾値を超えたキャッシュ・使っていない mise install・不要になった git worktree / branch / agent workspace の残骸を掃除する
+description: 3日ごと、閾値を超えたキャッシュ・使っていない mise install・/tmp の古い作業 dir・不要になった git worktree / branch / agent workspace の残骸を掃除する
 ---
 
 ローカル環境の掃除。sandbox 外（`dangerouslyDisableSandbox: true`）で実行する。
@@ -10,6 +10,18 @@ description: 3日ごと、閾値を超えたキャッシュ・使っていない
 ## 1. キャッシュ
 
 `mise clean-cache` を実行する。各キャッシュが閾値（go modcache / buildcache / uv 5GB、bun / npm / Homebrew download / mise download / Playwright 2GB、container image 3GB、Codex app cache / Puppeteer 1GB、app updater 300MB）を超えたときだけ削除し、未満なら skip する。Codex app cache は Codex 起動中なら skip する。Homebrew の展開先（`$(brew --prefix)/var/homebrew/tmp`）は cask 更新が途中で止まると残骸が溜まるので、brew が動いておらず1日以上触られていないものを毎回消す。**使っていない mise install**（どの tracked config からも選ばれず、tracked stub も使っていない tool version。実行中 process の起動元 version は残る）は `mise prune` で毎回消す。閾値は無く、消しても再取得で戻せるので常時実行する。残っていないかは `mise ls --prunable` で確認できる。残す version（stub が参照している分・実行中 process の起動元）は prunable に数えられないので、prune が成功すれば空になる。空でなければ未使用が残っている。uv cache は他の uv process が lock を持っていれば skip する（`--force` で奪わない）。`simctl unavailable`（未参照 simulator の削除）は full Xcode＋simulator runtime が無い環境では `skip (simctl なし…)` 表示になり、`failed:` や exit 1 にはならない — Xcode 不在は閾値判定と無関係な恒常的な環境要因なので異常に数えない。freed は `mise clean-cache` の出力 `freed: NMB` をそのまま報告に使う。常時実行分（go testcache・mise prune・pnpm store prune・Homebrew tmp・simctl）の回収量を足して合計を作り直すと、閾値ゲートの内訳と混ざって「何を消したか」が追えなくなるので、内訳を書くときもゲート対象と常時実行分を分けて並べる。
+
+
+**mise prune の前に `mise install` を実行する**。Renovate などで config の pin が上がっても、新 version は誰かが install するまで入らない。その状態で prune すると旧 version だけが消え、tool が missing になる（npm 系 14 個が missing になった実例あり）。install が失敗したら prune を skip し、`failed: mise-install` として報告する。旧 version は残るので、install 失敗の原因（例: Homebrew 版 mise の TLS バグ jdx/mise#16409）を報告に書く。
+
+**`/private/tmp` の古い entry** は毎回消す。agent が PR レビューで clone・展開した作業 dir が溜まるためで、15GB 溜まった実例がある。macOS は再起動まで `/tmp` を掃除しない。消すのは次をすべて満たす直下の entry だけ。
+- 自分が所有している
+- socket ではなく、socket を含む dir でもない
+- daemon・shell plugin の実行時 dir（`claude*`・`*-<uid>`・`tmux-*`・`zsh-*`・`cc-*`・`orca-*` など）ではない
+- 中のどの file も `TMP_AGE_DAYS`（既定 2）日以内に触られていない
+- どの process の cwd でもない
+
+回収量は `tmp (stale)` 行の `removed N entries (XMB)` に出る。`freed` の合計には含めない。
 
 cleanup の対象外だが、手動で「storage を空けて」と頼まれて消すときは次を消さない。`~/.rustup` は mise 管理 rust の本体を兼ねる — 丸ごと削除すると cargo/rustc が動かなくなる。古い版は、削除前に各プロジェクトで `rustup show` を確認し、`rust-toolchain` / `rust-toolchain.toml` や directory override が対象版を選んでいないことを確かめてから `rustup toolchain uninstall <版>` で版単位に消す（`cargo --version` だけではプロジェクト固有の指定を検出できない）。`~/.codex` は `auth.json`・`config.toml` を含み、消すとログイン・設定が飛ぶ — 容量の大半は `sessions/` なのでそこだけを消す。
 
