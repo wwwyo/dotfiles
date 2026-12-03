@@ -61,7 +61,7 @@ age = "1.3.2"
 "aqua:git-lfs/git-lfs" = "3.8.1"
 "aqua:Kitware/CMake" = "4.5.1"
 "github:dbt-labs/dbt-cli" = "0.40.25"
-"npm:cf" = "1.0.0-rc.2"
+"npm:cf" = "1.0.0-rc.6"
 "aqua:cloudflare/cloudflared" = "2026.11.1"
 "npm:@langfuse/cli" = "1.4.0"
 
