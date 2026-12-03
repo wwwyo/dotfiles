@@ -32,6 +32,10 @@ BREW_TMP_DIR="$(brew --prefix 2>/dev/null || echo /opt/homebrew)/var/homebrew/tm
 MISE_CACHE_DIR="$HOME/Library/Caches/mise"
 PLAYWRIGHT_DIR="$HOME/Library/Caches/ms-playwright"
 PUPPETEER_DIR="$HOME/.cache/puppeteer"
+# agent が PR レビュー等で clone・展開した作業 dir が溜まる（15GB 溜まった実例あり）。
+# macOS は再起動まで /tmp を掃除しないので、ここで古いものを消す
+TMP_CLEAN_DIR="${TMP_CLEAN_DIR:-/private/tmp}"
+TMP_AGE_DAYS="${TMP_AGE_DAYS:-2}"
 
 failed=""
 freed_mb=0
@@ -95,6 +99,43 @@ brew_tmp_clean() {
     -mmin +1440 -exec rm -rf {} +
 }
 
+# /tmp 直下の古い entry を消す。消すのは次をすべて満たすものだけ:
+# 自分の所有・socket でも socket を含む dir でもない（tmux・agent・IPC の待ち受け先を壊さない）・
+# 中のどの file も TMP_AGE_DAYS 日以内に触られていない・どの process の cwd でもない。
+# claude/ は Claude Code sandbox の TMPDIR root なので対象外。daemon 等の実行時 dir も名前で除外する
+tmp_clean() {
+  [ -d "$TMP_CLEAN_DIR" ] || return 0
+  local cutoff cwds entry name size removed=0 removed_mb=0
+  # cutoff が作れないと年齢判定が素通りになり全 entry が対象になるので、その場合は何もしない
+  case "$TMP_AGE_DAYS" in '' | *[!0-9]*) echo "    invalid TMP_AGE_DAYS=$TMP_AGE_DAYS" >&2; return 1 ;; esac
+  cutoff="$(date -v-"${TMP_AGE_DAYS}"d +%Y-%m-%dT%H:%M:%S)" || return 1
+  [ -n "$cutoff" ] || return 1
+  cwds="$(lsof -a -d cwd -u "$USER" -Fn 2>/dev/null | sed -n 's/^n//p')"
+  while IFS= read -r -d '' entry; do
+    name="$(basename "$entry")"
+    # daemon・shell plugin・app の実行時 dir（socket が無い時間帯もある）は名前で除外する
+    case "$name" in
+      claude | claude-* | .* | *-"$(id -u)" | *."$(id -u)" | tmux-* | zsh-* | cc-* | ccd-* | codex-* | orca-* | com.apple.* | pnpm-* | powerlog) continue ;;
+    esac
+    [ -L "$entry" ] && continue
+    [ -S "$entry" ] && continue
+    [ -O "$entry" ] || continue
+    [ -n "$(find "$entry" -type s -print -quit 2>/dev/null)" ] && continue
+    [ -n "$(find "$entry" -newermt "$cutoff" -print -quit 2>/dev/null)" ] && continue
+    if awk -v p="$entry" 'index($0, p) == 1 && (length($0) == length(p) || substr($0, length(p) + 1, 1) == "/") { f = 1 } END { exit !f }' <<<"$cwds"; then
+      continue
+    fi
+    size="$(size_mb "$entry")"
+    if rm -rf "$entry"; then
+      removed=$((removed + 1))
+      removed_mb=$((removed_mb + size))
+    else
+      return 1
+    fi
+  done < <(find "$TMP_CLEAN_DIR" -mindepth 1 -maxdepth 1 -print0)
+  echo "    removed ${removed} entries (${removed_mb}MB, untouched for ${TMP_AGE_DAYS}d+)"
+}
+
 # 未参照分のみを回収するため再取得コストが無い。閾値を置かず毎回実行する
 always_step() {
   local label="$1"
@@ -140,9 +181,19 @@ done
 
 always_step "homebrew tmp (stale)" brew_tmp_clean
 always_step "go testcache" go clean -testcache
-# tracked config も tracked stub も要求せず、実行中 process の起動元でもない
-# tool version だけを消す（stub や実行中の分は残る）
-always_step "mise prune (unused)" mise prune -y
+always_step "tmp (stale)" tmp_clean
+# Renovate 等で config の pin が上がっても、新 version は誰かが mise install するまで入らない。
+# その状態で prune すると旧 version だけ消えて tool が missing になる（npm 系 14 個が消えた実例あり）。
+# 先に install し、失敗したら prune しない
+printf '==> %-24s run\n' "mise install"
+if mise install; then
+  # tracked config も tracked stub も要求せず、実行中 process の起動元でもない
+  # tool version だけを消す（stub や実行中の分は残る）
+  always_step "mise prune (unused)" mise prune -y
+else
+  failed="$failed mise-install"
+  printf '==> %-24s skip  (mise install failed; keep old versions)\n' "mise prune (unused)"
+fi
 always_step "pnpm store prune" pnpm store prune
 # simctl は full Xcode（simulator runtime）が無いマシンでは `xcrun: unable to
 # find utility "simctl"` で必ず失敗する。Xcode 不在は閾値判定と無関係な
@@ -157,7 +208,7 @@ else
 fi
 
 echo
-echo "freed: ${freed_mb}MB (閾値超過分のみ。pnpm/simctl/mise prune/homebrew tmp の回収量は含まない)"
+echo "freed: ${freed_mb}MB (閾値超過分のみ。pnpm/simctl/mise prune/homebrew tmp/tmp の回収量は含まない)"
 if [ -n "$failed" ]; then
   echo "failed:$failed"
   exit 1
