@@ -1,0 +1,13 @@
+{
+  "_comment": "wwwyo/personal-mcp の marketing/（Worker 名 marketing-mcp、Void で Cloudflare Workers）。市場の情報（Product Hunt・X の公開投稿）だけを読み、自分のデータの鍵は持たない。credential は Worker の MCP_BEARER_TOKEN と同じ値で、personal-mcp/marketing の fnox.local.toml（age、gitignore）にある（worker/ とは別の値）。作成は personal-mcp/marketing で FNOX_AGE_KEY を入れた shell から MCP_BEARER_TOKEN=\"$(fnox get MCP_BEARER_TOKEN)\" python3 ~/src/github.com/wwwyo/dotfiles/mcp/cloudflare/apply.py --apply --recreate marketing（Access app も access/apps/marketing.json から作り、ID を書き戻す）。差し替えは同じ形で --rotate-credentials marketing",
+  "id": "marketing",
+  "name": "Marketing",
+  "description": "personal-mcp marketing Worker (Product Hunt top posts, public X posts via FxTwitter)",
+  "hostname": "https://marketing-mcp.mix-mix.workers.dev/mcp",
+  "auth_type": "bearer",
+  "secure_web_gateway": false,
+  "is_shared_oauth_callback_enabled": false,
+  "tool_overrides": {},
+  "prompt_overrides": {},
+  "credential_env": "MCP_BEARER_TOKEN"
+}
