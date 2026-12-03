@@ -37,8 +37,17 @@ duti "$HOME/.config/duti/defaults.duti"
 defaults write com.apple.screencapture location "$HOME/Downloads"
 
 #
-# mise
+# mise（公式推奨の mise.run で入れる。Homebrew の formula は使わない）
+# 7 日経っていない release は選ばない。更新は mise self-update / self_update.auto が同じ cooldown で行う
 #
+if [ ! -x "$HOME/.local/bin/mise" ]; then
+  curl -fsSL https://mise.run | MISE_SELF_UPDATE_MINIMUM_RELEASE_AGE=7d sh
+fi
+export PATH="$HOME/.local/bin:$PATH"
+# 公式は 1 台に 1 つの入れ方を求める。Homebrew 版が残っていれば外す
+if brew list --formula mise >/dev/null 2>&1; then
+  brew uninstall --formula mise
+fi
 mise install
 
 #
@@ -57,10 +66,10 @@ fi
 set -eu
 
 #
-# mise（Omarchy は標準搭載。無い環境では公式 installer で入れる）
+# mise（Omarchy は標準搭載。無い環境では公式推奨の mise.run で入れる）
 #
 if ! command -v mise >/dev/null 2>&1; then
-  curl -fsSL https://mise.run | sh
+  curl -fsSL https://mise.run | MISE_SELF_UPDATE_MINIMUM_RELEASE_AGE=7d sh
   export PATH="$HOME/.local/bin:$PATH"
 fi
 mise install

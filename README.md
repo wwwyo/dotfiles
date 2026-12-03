@@ -29,7 +29,7 @@
    `chezmoi init` が `~/.config/chezmoi/chezmoi.toml` を生成する（`home/.chezmoi.toml.tmpl` から。`sourceDir` と `mode = "symlink"` が書き込まれる）。apply は次の処理を行う。
 
    - `home/` 配下のファイルを `~/` へ配置（基本は source への symlink。template / executable は実ファイル）
-   - `run_once_10-install` で環境構築（darwin: brew bundle + duti + defaults + mise install / linux: mise install）
+   - `run_once_10-install` で環境構築（darwin: brew bundle + duti + defaults + mise 導入 + mise install / linux: mise 導入（無ければ）+ mise install）。mise 本体の入れ方は下の「mise 本体」
    - `run_once_after_15-migrate-legacy-links` で旧 link.sh 時代の whole-dir link 先に残った repo 管理外ファイル（`~/.config/mise/conf.d/local.toml` 等）を新しい dir へ移行
    - `run_after_20-link-repodirs` で repo 内 dir の symlink（`.agents`, `.claude/*`, `.codex/*` 等）を張る
 
@@ -38,6 +38,25 @@
    age 復号鍵、SSH 秘密鍵、ユーザーデータは自動移行しない。Mac を移行する場合は [MIGRATION.md](MIGRATION.md) の手順に従う。
 
    macshot は起動後、**Settings → General → Settings Backup → Import Settings…** で [scripts/macshot-settings.json](scripts/macshot-settings.json) を選び、確認して再起動する。
+
+### mise 本体
+
+mise は公式推奨の [mise.run](https://mise.jdx.dev/installing-mise.html#mise-run)（公式 release binary）で `~/.local/bin/mise` に入れる。Homebrew の formula は使わない。公式が「1 台に 1 つの入れ方」を求めているためで、Homebrew 版は独自設定の build で release より遅れる。実際に、TLS 1.2 までしか話せない build のせいで npm 系 tool の provenance 検証が通らなくなったことがある（jdx/mise#16409）。
+
+- 導入: `run_once_10-install` が `curl -fsSL https://mise.run | MISE_SELF_UPDATE_MINIMUM_RELEASE_AGE=7d sh` を実行する。公開から 7 日経っていない release は選ばない。Homebrew 版が残っていれば外す
+- 更新: global config の `[settings.self_update] auto = true` で、mise が 7 日ごとに新しい release を確認して自分を更新する。`minimum_release_age = "7d"` が self-update にも効くので、7 日経っていない release は入らない。手動なら `mise self-update`
+- shell: `~/.local/bin` は `.zprofile` と `.zsh/01-exports.zsh` で PATH に入っていて、`.zsh/02-plugins.zsh` が `mise activate zsh` を実行する
+- 確認: `command -v mise` が `~/.local/bin/mise` を指し、`mise doctor` が通ること
+
+既存の Mac で Homebrew 版から移すときは、次を実行する（`chezmoi apply` でも `run_once_10-install` の中身が変わったので同じことが走る）。
+
+```bash
+curl -fsSL https://mise.run | MISE_SELF_UPDATE_MINIMUM_RELEASE_AGE=7d sh
+brew uninstall --formula mise
+exec zsh -l
+command -v mise   # ~/.local/bin/mise
+mise install
+```
 
 ### GitHub CLI 拡張
 
